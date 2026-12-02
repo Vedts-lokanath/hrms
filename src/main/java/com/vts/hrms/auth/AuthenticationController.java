@@ -61,6 +61,9 @@ public class AuthenticationController {
     @Value("${app.allowed-timestamp-skew-minutes:60}")
     private long allowedTimestampSkewMinutes;
 
+    @Value("${app.allowed-restriction:false}")
+    private boolean isTimeStampRestricted;
+
     private Duration getAllowedTimestampSkew() {
         return Duration.ofMinutes(allowedTimestampSkewMinutes);
     }
@@ -90,9 +93,11 @@ public class AuthenticationController {
 
         username = username.trim();
 
-        ResponseEntity<ErrorResponse> timestampError = validateTimestamp(authenticationRequest, username);
-        if (timestampError != null) {
-            return timestampError;
+        if (isTimeStampRestricted) {
+            ResponseEntity<ErrorResponse> timestampError = validateTimestamp(authenticationRequest, username);
+            if (timestampError != null) {
+                return timestampError;
+            }
         }
 
         if (isMdmConnect) {
