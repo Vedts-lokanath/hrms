@@ -673,8 +673,11 @@ public class TrainingService {
 
         if ("N".equalsIgnoreCase(requisition.getIsAttend())) {
             requisition.setIsAttend("Y");
+            requisition.setStatus("AT");
             requisition.setModifiedBy(username);
             requisition.setModifiedDate(LocalDateTime.now());
+
+            insertTransaction(requisition.getRequisitionId(), dto.getAcceptedBy(), dto.getAcceptedBy(), username, "AT", null);
             requisitionRepository.save(requisition);
         }
 
@@ -2475,6 +2478,7 @@ public class TrainingService {
         Requisition requisition = requisitionRepository.findById(dto.getRequisitionId())
                 .orElseThrow(() -> new NotFoundException("Requisition data not found"));
 
+        requisition.setStatus("CM");
         requisition.setIsConfirmed(dto.getIsConfirmed());
         requisition.setConfirmRemarks(dto.getConfirmRemarks());
         requisition.setModifiedBy(username);
@@ -2485,6 +2489,9 @@ public class TrainingService {
             requisition.setFileConfirm(dto.getMultipartFileBrochure().getOriginalFilename());
             FileStorageUtil.saveFile(fullpath, dto.getMultipartFileBrochure().getOriginalFilename(), dto.getMultipartFileBrochure());
         }
+
+        insertTransaction(requisition.getRequisitionId(), dto.getActionBy(), dto.getActionBy(), username, "CM", null);
+
         requisition = requisitionRepository.save(requisition);
         return requisitionMapper.toDto(requisition);
     }
@@ -2499,10 +2506,14 @@ public class TrainingService {
             requisition.setIsConfirmed("Y");
         }
 
+        String status = dto.getIsAttend().equalsIgnoreCase("Y") ? "AT" : "NT";
+        requisition.setStatus(status);
         requisition.setIsAttend(dto.getIsAttend());
         requisition.setAttendRemarks(dto.getAttendRemarks());
         requisition.setModifiedBy(username);
         requisition.setModifiedDate(LocalDateTime.now());
+
+        insertTransaction(requisition.getRequisitionId(), dto.getActionBy(), dto.getActionBy(), username, status, null);
 
         requisition = requisitionRepository.save(requisition);
         return requisitionMapper.toDto(requisition);

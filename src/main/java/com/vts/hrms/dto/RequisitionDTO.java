@@ -97,7 +97,7 @@ public class RequisitionDTO implements Serializable {
     private String isMandatory;
     private String isConfirmed;
     private String confirmRemarks;
-    private String confirmFileName;
+    private String fileConfirm;
     private String isAttend;
     private String attendRemarks;
 

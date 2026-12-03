@@ -408,7 +408,7 @@ public class DashboardService {
         // Filter requisitions based on employee's division
         Map<Long, Long> employeeReqCount = requisitions.stream()
                 .filter(r -> r.getInitiatingOfficer() != null
-                        && Arrays.asList("CO", "FA", "PA").contains(r.getStatus())
+                        && Arrays.asList("CO", "FA", "PA", "AT").contains(r.getStatus())
                         && r.getIsAttend().equalsIgnoreCase("Y"))
                 .filter(r -> {
                     EmployeeDTO employee = employeeDTOMap.get(r.getInitiatingOfficer());
