@@ -1243,11 +1243,11 @@ public class TrainingService {
             // Course + Organizer
             Course course = courseMap.get(dto.getCourseId());
             if (course != null) {
-
                 dto.setCourseName(course.getCourseName());
                 dto.setVenue(course.getVenue());
                 dto.setOfflineRegistrationFee(course.getOfflineRegistrationFee());
                 dto.setOnlineRegistrationFee(course.getOnlineRegistrationFee());
+                dto.setCourseBrochureName(course.getBrochureName());
 
                 Organizer organizer = organizerMap.get(course.getOrganizerId());
                 if (organizer != null) {
@@ -1755,6 +1755,7 @@ public class TrainingService {
                 dto.setVenue(course.getVenue());
                 dto.setOfflineRegistrationFee(course.getOfflineRegistrationFee());
                 dto.setOnlineRegistrationFee(course.getOnlineRegistrationFee());
+                dto.setCourseBrochureName(course.getBrochureName());
 
                 Organizer organizer = organizerMap.get(course.getOrganizerId());
                 if (organizer != null) {
@@ -2405,6 +2406,7 @@ public class TrainingService {
             Course course = courseMap.get(dto.getCourseId());
             if (course != null) {
                 dto.setCourseName(course.getCourseName());
+                dto.setCourseBrochureName(course.getBrochureName());
                 Organizer organizer = organizerMap.get(course.getOrganizerId());
                 if (organizer != null) {
                     dto.setOrganizerId(organizer.getOrganizerId());
@@ -2478,7 +2480,8 @@ public class TrainingService {
         Requisition requisition = requisitionRepository.findById(dto.getRequisitionId())
                 .orElseThrow(() -> new NotFoundException("Requisition data not found"));
 
-        requisition.setStatus("CM");
+        String status = dto.getIsConfirmed().equalsIgnoreCase("Y") ? "CM" : "CN";
+        requisition.setStatus(status);
         requisition.setIsConfirmed(dto.getIsConfirmed());
         requisition.setConfirmRemarks(dto.getConfirmRemarks());
         requisition.setModifiedBy(username);
@@ -2490,7 +2493,7 @@ public class TrainingService {
             FileStorageUtil.saveFile(fullpath, dto.getMultipartFileBrochure().getOriginalFilename(), dto.getMultipartFileBrochure());
         }
 
-        insertTransaction(requisition.getRequisitionId(), dto.getActionBy(), dto.getActionBy(), username, "CM", null);
+        insertTransaction(requisition.getRequisitionId(), dto.getActionBy(), dto.getActionBy(), username, status, null);
 
         requisition = requisitionRepository.save(requisition);
         return requisitionMapper.toDto(requisition);
@@ -2678,6 +2681,7 @@ public class TrainingService {
                 dto.setVenue(course.getVenue());
                 dto.setOfflineRegistrationFee(course.getOfflineRegistrationFee());
                 dto.setOnlineRegistrationFee(course.getOnlineRegistrationFee());
+                dto.setCourseBrochureName(course.getBrochureName());
 
                 Organizer organizer = organizerMap.get(course.getOrganizerId());
                 if (organizer != null) {
