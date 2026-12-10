@@ -391,6 +391,23 @@ public class TrainingService {
                     .toList();
         }
 
+        Set<Long> reqIds = requisitions.stream()
+                .map(Requisition::getRequisitionId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, RequisitionTransaction> transactionMap = reqIds.isEmpty()
+                ? Collections.emptyMap()
+                : Optional.ofNullable(transactionRepository.findByReqWithdrawRemark(reqIds))
+                .orElse(Collections.emptyList())
+                .stream()
+                .filter(t -> t != null && t.getRequisitionId() != null)
+                .collect(Collectors.toMap(
+                        RequisitionTransaction::getRequisitionId,
+                        Function.identity(),
+                        (existing, replacement) -> existing
+                ));
+
         List<RequisitionDTO> dtoList = requisitionMapper.toDto(requisitions);
 
         Map<Long, Journal> journalMap = journalRepository
@@ -401,6 +418,10 @@ public class TrainingService {
         dtoList.forEach(dto -> {
 
             EmployeeDTO employee = employeeMap.get(dto.getInitiatingOfficer());
+            RequisitionTransaction transaction = transactionMap.get(dto.getRequisitionId());
+            if (transaction != null) {
+                dto.setWithdrawRemarks(transaction.getRemarks());
+            }
 
             if (employee != null) {
                 dto.setEmpNo(employee.getEmpNo());
@@ -2794,4 +2815,18 @@ public class TrainingService {
         return new UrlResource(filePath.toUri());
     }
 
+    @Transactional
+    public RequisitionDTO withdrawRequisition(RequisitionDTO dto, String username) {
+        log.info("Request to withdraw requisition for id {}", dto.getRequisitionId());
+
+        Requisition requisition = requisitionRepository.findById(dto.getRequisitionId())
+                .orElseThrow(() -> new NotFoundException("Requisition data not found"));
+
+        requisition.setStatus(dto.getStatus());
+        requisition.setModifiedBy(username);
+        requisition.setModifiedDate(LocalDateTime.now());
+
+        insertTransaction(requisition.getRequisitionId(), dto.getActionBy(), dto.getActionBy(), username, dto.getStatus(), dto.getRemarks());
+        return requisitionMapper.toDto(requisitionRepository.save(requisition));
+    }
 }

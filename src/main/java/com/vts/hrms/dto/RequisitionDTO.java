@@ -101,6 +101,8 @@ public class RequisitionDTO implements Serializable {
     private String isAttend;
     private String attendRemarks;
 
+    private String withdrawRemarks;
+
     private String forwardByName;
     private LocalDateTime forwardDate;
     private LocalDateTime verifiedDate;
