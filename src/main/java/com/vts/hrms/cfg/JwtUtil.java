@@ -67,6 +67,8 @@ public class JwtUtil {
             claims.put("isAdmDiv", true);
         }if (roles.contains(new SimpleGrantedAuthority("ROLE_DIRECTOR"))) {
             claims.put("isDirector", true);
+        }if (roles.contains(new SimpleGrantedAuthority("ROLE_DIR_CH"))) {
+            claims.put("isDirectorCh", true);
         }
 
 
@@ -127,6 +129,7 @@ public class JwtUtil {
         if (Boolean.TRUE.equals(claims.get("isTcgDiv", Boolean.class))) roles.add(new SimpleGrantedAuthority("ROLE_TCG_DIV"));
         if (Boolean.TRUE.equals(claims.get("isAdmDiv", Boolean.class))) roles.add(new SimpleGrantedAuthority("ROLE_ADMIN_DIV"));
         if (Boolean.TRUE.equals(claims.get("isDirector", Boolean.class))) roles.add(new SimpleGrantedAuthority("ROLE_DIRECTOR"));
+        if (Boolean.TRUE.equals(claims.get("isDirectorCh", Boolean.class))) roles.add(new SimpleGrantedAuthority("ROLE_DIR_CH"));
         if (Boolean.TRUE.equals(claims.get("isCaseWorker", Boolean.class))) roles.add(new SimpleGrantedAuthority("ROLE_CASE_WORKER"));
         if (Boolean.TRUE.equals(claims.get("isApprover", Boolean.class))) roles.add(new SimpleGrantedAuthority("ROLE_APPROVER"));
         if (Boolean.TRUE.equals(claims.get("isStores", Boolean.class))) roles.add(new SimpleGrantedAuthority("ROLE_STORES"));

@@ -478,114 +478,148 @@ public class TrainingService {
         return dtoList;
     }
 
+    private static final Set<String> ADMIN_ROLES = Set.of(
+            "ROLE_ADMIN", "ROLE_AD_HRT", "ROLE_SA_HRT",
+            "ROLE_DIRECTOR", "ROLE_CAG_DIV", "ROLE_TCG_DIV",
+            "ROLE_SM_HRT", "ROLE_DIR_CH"
+    );
+
     private List<Requisition> fetchRequisitions(
             String roleName,
             Long empId,
             List<EmployeeDTO> employeeList) {
 
-        Set<String> adminRoles = Set.of(
-                "ROLE_ADMIN",
-                "ROLE_AD_HRT",
-                "ROLE_SA_HRT",
-                "ROLE_DIRECTOR",
-                "ROLE_CAG_DIV",
-                "ROLE_TCG_DIV",
-                "ROLE_SM_HRT"
-        );
+        if (empId == null) {
+            log.warn("fetchRequisitions: empId is null, returning empty list");
+            return Collections.emptyList();
+        }
 
-        if (adminRoles.contains(roleName)) {
+        if (roleName == null || roleName.isBlank()) {
+            log.warn("fetchRequisitions: roleName is null/blank for empId={}, returning own requisitions only", empId);
+            return fetchOwnRequisitions(empId);
+        }
+
+        String role = roleName.trim().toUpperCase();
+        List<EmployeeDTO> employees = employeeList != null ? employeeList : Collections.emptyList();
+
+        if (ADMIN_ROLES.contains(role)) {
+            log.debug("fetchRequisitions: admin role={}, fetching all active requisitions", role);
             return requisitionRepository.findAllByIsActiveOrderByRequisitionIdDesc(1);
         }
 
-        if ("ROLE_DH".equalsIgnoreCase(roleName)) {
-
-            Optional<DivisionDTO> division = masterClient.getDivisionMaster(xApiKey)
-                    .stream()
-                    .filter(d -> Objects.equals(d.getDivisionHeadId(), empId))
-                    .findFirst();
-
-            if (division.isEmpty()) {
-                return requisitionRepository
-                        .findAllByInitiatingOfficerAndIsActiveOrderByRequisitionIdDesc(empId, 1);
-            }
-
-            Long divisionId = division.get().getDivisionId();
-
-            List<Long> empIds = employeeList.stream()
-                    .filter(e -> labCode != null && labCode.equalsIgnoreCase(e.getLabCode()))
-                    .filter(e -> Objects.equals(e.getDivisionId(), divisionId))
-                    .map(EmployeeDTO::getEmpId)
-                    .collect(Collectors.toCollection(ArrayList::new));
-
-            // Include DH's own requisitions
-            empIds.add(empId);
-
-            return requisitionRepository
-                    .findAllByInitiatingOfficerInAndIsActiveOrderByRequisitionIdDesc(
-                            empIds, 1);
+        if ("ROLE_DH".equals(role)) {
+            return fetchDivisionHeadRequisitions(empId, employees, "DH");
         }
 
-        if ("ROLE_GH".equalsIgnoreCase(roleName)) {
-
+        if ("ROLE_GH".equals(role)) {
             if ("CAIR".equalsIgnoreCase(labCode)) {
-
-                Optional<DivisionDTO> division = masterClient.getDivisionMaster(xApiKey)
-                        .stream()
-                        .filter(d -> Objects.equals(d.getDivisionHeadId(), empId))
-                        .findFirst();
-
-                if (division.isEmpty()) {
-                    return requisitionRepository
-                            .findAllByInitiatingOfficerAndIsActiveOrderByRequisitionIdDesc(empId, 1);
-                }
-
-                Long divisionId = division.get().getDivisionId();
-
-                List<Long> empIds = employeeList.stream()
-                        .filter(e -> labCode != null && labCode.equalsIgnoreCase(e.getLabCode()))
-                        .filter(e -> Objects.equals(e.getDivisionId(), divisionId))
-                        .map(EmployeeDTO::getEmpId)
-                        .collect(Collectors.toCollection(ArrayList::new));
-
-                // Include GH's own requisitions
-                empIds.add(empId);
-
-                return requisitionRepository
-                        .findAllByInitiatingOfficerInAndIsActiveOrderByRequisitionIdDesc(
-                                empIds, 1);
-            } else {
-
-                Optional<DivisionGroupDTO> group = masterClient
-                        .getDivisionGroupMasterList(xApiKey)
-                        .stream()
-                        .filter(g -> Objects.equals(g.getGroupHeadId(), empId))
-                        .findFirst();
-
-                if (group.isEmpty()) {
-                    return Collections.emptyList();
-                }
-
-                Set<Long> divisionIds = masterClient.getDivisionMaster(xApiKey)
-                        .stream()
-                        .filter(d -> Objects.equals(d.getGroupId(), group.get().getGroupId()))
-                        .map(DivisionDTO::getDivisionId)
-                        .collect(Collectors.toSet());
-
-                List<Long> empIds = employeeList.stream()
-                        .filter(e -> divisionIds.contains(e.getDivisionId()))
-                        .map(EmployeeDTO::getEmpId)
-                        .collect(Collectors.toCollection(ArrayList::new));
-
-                // Include GH's own requisitions
-                empIds.add(empId);
-
-                return requisitionRepository
-                        .findAllByInitiatingOfficerInAndIsActiveOrderByRequisitionIdDesc(empIds, 1);
+                return fetchDivisionHeadRequisitions(empId, employees, "GH(CAIR)");
             }
+            return fetchGroupHeadRequisitions(empId, employees);
         }
 
-        return requisitionRepository
-                .findAllByInitiatingOfficerAndIsActiveOrderByRequisitionIdDesc(empId, 1);
+        log.debug("fetchRequisitions: role={} has no special access, fetching own requisitions for empId={}", role, empId);
+        return fetchOwnRequisitions(empId);
+    }
+
+    private List<Requisition> fetchOwnRequisitions(Long empId) {
+        return requisitionRepository.findAllByInitiatingOfficerAndIsActiveOrderByRequisitionIdDesc(empId, 1);
+    }
+
+    /** Used for DH and for GH of CAIR lab (both are heads of divisions). */
+    private List<Requisition> fetchDivisionHeadRequisitions(Long empId,
+                                                            List<EmployeeDTO> employees,
+                                                            String roleLabel) {
+
+        List<DivisionDTO> divisions = masterClient.getDivisionMaster(xApiKey);
+        if (divisions == null || divisions.isEmpty()) {
+            log.warn("{}: no divisions returned from master for empId={}, returning own requisitions", roleLabel, empId);
+            return fetchOwnRequisitions(empId);
+        }
+
+        Set<Long> divIds = divisions.stream()
+                .filter(Objects::nonNull)
+                .filter(d -> Objects.equals(d.getDivisionHeadId(), empId))
+                .map(DivisionDTO::getDivisionId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (divIds.isEmpty()) {
+            log.info("{}: empId={} is not head of any division, returning own requisitions", roleLabel, empId);
+            return fetchOwnRequisitions(empId);
+        }
+
+        Set<Long> empIds = employees.stream()
+                .filter(Objects::nonNull)
+                .filter(e -> labCode != null && labCode.equalsIgnoreCase(e.getLabCode()))
+                .filter(e -> e.getDivisionId() != null && divIds.contains(e.getDivisionId()))
+                .map(EmployeeDTO::getEmpId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        empIds.add(empId); // include own requisitions
+
+        log.debug("{}: empId={} heads divisions={}, fetching requisitions for {} employees",
+                roleLabel, empId, divIds, empIds.size());
+
+        return requisitionRepository.findAllByInitiatingOfficerInAndIsActiveOrderByRequisitionIdDesc(
+                new ArrayList<>(empIds), 1);
+    }
+
+    /** Used for GH of non-CAIR labs (head of division groups). */
+    private List<Requisition> fetchGroupHeadRequisitions(Long empId, List<EmployeeDTO> employees) {
+
+        List<DivisionGroupDTO> groups = masterClient.getDivisionGroupMasterList(xApiKey);
+        if (groups == null || groups.isEmpty()) {
+            log.warn("GH: no division groups returned from master for empId={}", empId);
+            return Collections.emptyList();
+        }
+
+        Set<Long> groupIds = groups.stream()
+                .filter(Objects::nonNull)
+                .filter(g -> Objects.equals(g.getGroupHeadId(), empId))
+                .map(DivisionGroupDTO::getGroupId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (groupIds.isEmpty()) {
+            log.info("GH: empId={} is not head of any division group", empId);
+            return Collections.emptyList();
+        }
+
+        List<DivisionDTO> divisions = masterClient.getDivisionMaster(xApiKey);
+        if (divisions == null || divisions.isEmpty()) {
+            log.warn("GH: no divisions returned from master for empId={}", empId);
+            return Collections.emptyList();
+        }
+
+        Set<Long> divisionIds = divisions.stream()
+                .filter(Objects::nonNull)
+                .filter(d -> d.getGroupId() != null && groupIds.contains(d.getGroupId()))
+                .map(DivisionDTO::getDivisionId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (divisionIds.isEmpty()) {
+            log.info("GH: no divisions found under groups={} for empId={}", groupIds, empId);
+            return fetchOwnRequisitions(empId);
+        }
+
+        Set<Long> empIds = employees.stream()
+                .filter(Objects::nonNull)
+                .filter(e -> labCode == null || labCode.equalsIgnoreCase(e.getLabCode()))
+                .filter(e -> e.getDivisionId() != null && divisionIds.contains(e.getDivisionId()))
+                .map(EmployeeDTO::getEmpId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        empIds.add(empId); // include own requisitions
+
+        log.debug("GH: empId={} heads groups={}, divisions={}, fetching requisitions for {} employees",
+                empId, groupIds, divisionIds, empIds.size());
+
+        return requisitionRepository.findAllByInitiatingOfficerInAndIsActiveOrderByRequisitionIdDesc(
+                new ArrayList<>(empIds), 1);
     }
 
     @Transactional
