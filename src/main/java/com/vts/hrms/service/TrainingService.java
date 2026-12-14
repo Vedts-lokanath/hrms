@@ -759,7 +759,7 @@ public class TrainingService {
         List<Feedback> feedbackList;
         List<EmployeeDTO> employeeList = masterClient.getEmployeeMasterList(xApiKey);
 
-        if (Arrays.asList("ROLE_ADMIN", "ROLE_AD_HRT", "ROLE_SA_HRT", "ROLE_DIRECTOR",
+        if (Arrays.asList("ROLE_ADMIN", "ROLE_AD_HRT", "ROLE_SA_HRT", "ROLE_DIRECTOR", "ROLE_DIR_CH",
                 "ROLE_CAG_DIV", "ROLE_TCG_DIV", "ROLE_SM_HRT").contains(roleName) && empId == 0) {
 
             feedbackList = feedbackRepository.findByIsActiveOrderByFeedbackIdDesc(1);
@@ -2589,7 +2589,7 @@ public class TrainingService {
         List<Feedback> feedbackList;
         List<EmployeeDTO> employeeList = masterClient.getEmployeeMasterList(xApiKey);
 
-        if (Arrays.asList("ROLE_ADMIN", "ROLE_AD_HRT", "ROLE_SA_HRT", "ROLE_DIRECTOR",
+        if (Arrays.asList("ROLE_ADMIN", "ROLE_AD_HRT", "ROLE_SA_HRT", "ROLE_DIRECTOR", "ROLE_DIR_CH",
                 "ROLE_CAG_DIV", "ROLE_TCG_DIV", "ROLE_SM_HRT").contains(roleName) && empId == 0) {
 
             feedbackList = feedbackRepository.findByDateRange(fromDate, toDate);
