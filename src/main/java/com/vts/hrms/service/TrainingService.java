@@ -726,15 +726,15 @@ public class TrainingService {
         Requisition requisition = requisitionRepository.findById(dto.getRequisitionId())
                 .orElseThrow(() -> new NotFoundException("Requisition data not found"));
 
-        if ("N".equalsIgnoreCase(requisition.getIsAttend())) {
-            requisition.setIsAttend("Y");
-            requisition.setStatus("AT");
-            requisition.setModifiedBy(username);
-            requisition.setModifiedDate(LocalDateTime.now());
-
-            insertTransaction(requisition.getRequisitionId(), dto.getAcceptedBy(), dto.getAcceptedBy(), username, "AT", null);
-            requisitionRepository.save(requisition);
-        }
+//        if ("N".equalsIgnoreCase(requisition.getIsAttend())) {
+//            requisition.setIsAttend("Y");
+//            requisition.setStatus("AT");
+//            requisition.setModifiedBy(username);
+//            requisition.setModifiedDate(LocalDateTime.now());
+//
+//            insertTransaction(requisition.getRequisitionId(), dto.getAcceptedBy(), dto.getAcceptedBy(), username, "AT", null);
+//            requisitionRepository.save(requisition);
+//        }
 
         Path fullpath = Paths.get(appStorage, "Requisition",
                 requisition.getRequisitionNumber().replace("/", "_"), "Feedback");
