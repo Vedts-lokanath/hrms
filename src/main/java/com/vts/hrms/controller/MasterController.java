@@ -77,7 +77,7 @@ public class MasterController {
 
         List<EmployeeDTO> list;
 
-        List<String> allowedAdminRoles = List.of("ROLE_ADMIN", "ROLE_SA_HRT", "ROLE_AD_HRT", "ROLE_DIRECTOR");
+        List<String> allowedAdminRoles = List.of("ROLE_ADMIN", "ROLE_SA_HRT", "ROLE_AD_HRT", "ROLE_DIRECTOR","ROLE_DIR_CH");
         List<String> allowedUserRoles = List.of("ROLE_USER", "ROLE_CAG_DIV", "ROLE_SM_HRT");
 
         if (allowedAdminRoles.stream().anyMatch(role -> role.equalsIgnoreCase(roleName))) {

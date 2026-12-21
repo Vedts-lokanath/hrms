@@ -377,9 +377,9 @@ public class DashboardService {
         };
     }
 
-    public List<Map<String, Object>> getDHEvaluationAlert(String roleName, Long empId) {
+    public List<Map<String, Object>> getDHEvaluationAlert(String roleName, Long empId, LocalDate startDate, LocalDate endDate) {
 
-        log.info("Request to fetch evaluation alert for roleName {} and empId {}", roleName, empId);
+        log.info("Request to fetch evaluation alert for roleName {} and empId {} from period {} to {} ", roleName, empId, startDate, endDate);
 
         if (!Arrays.asList("ROLE_DH", "ROLE_GH").contains(roleName)) {
             return List.of();
@@ -399,7 +399,7 @@ public class DashboardService {
             return List.of();
         }
 
-        List<Requisition> requisitions = requisitionRepository.findAllByIsActive(1);
+        List<Requisition> requisitions = requisitionRepository.getRequisitionDataByDateRange(startDate, endDate);
         Set<Long> existReqIds = evaluationRepository.findAllByIsActive(1).stream()
                 .map(Evaluation::getRequisitionId)
                 .filter(Objects::nonNull)
@@ -408,7 +408,7 @@ public class DashboardService {
         // Filter requisitions based on employee's division
         Map<Long, Long> employeeReqCount = requisitions.stream()
                 .filter(r -> r.getInitiatingOfficer() != null
-                        && Arrays.asList("CO", "FA", "PA").contains(r.getStatus())
+                        && Arrays.asList("CO", "FA", "PA", "AT").contains(r.getStatus())
                         && r.getIsAttend().equalsIgnoreCase("Y"))
                 .filter(r -> {
                     EmployeeDTO employee = employeeDTOMap.get(r.getInitiatingOfficer());

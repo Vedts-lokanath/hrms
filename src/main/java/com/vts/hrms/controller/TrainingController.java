@@ -734,5 +734,13 @@ public class TrainingController {
                 .body(resource);
     }
 
+    @PostMapping("/withdraw-req")
+    public ResponseEntity<ApiResponse> withdrawReq(@RequestBody RequisitionDTO dto, @RequestHeader String username) {
+        RequisitionDTO requisitionDTO = trainingService.withdrawRequisition(dto,username);
+        return ResponseEntity.ok(
+                new ApiResponse(true, "Requisition withdrawn successfully", requisitionDTO)
+        );
+    }
+
 
 }

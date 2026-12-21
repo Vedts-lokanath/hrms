@@ -105,7 +105,7 @@ public interface RequisitionRepository extends JpaRepository<Requisition, Long> 
                   AND r.initiatingOfficer = :empId
                   AND r.fromDate <= :toDate
                   AND r.toDate >= :fromDate
-                  AND r.status IN ('CO', 'FA')
+                  AND r.status IN ("CO","FA","AT")
                   AND NOT EXISTS (
                       SELECT 1
                       FROM Feedback f

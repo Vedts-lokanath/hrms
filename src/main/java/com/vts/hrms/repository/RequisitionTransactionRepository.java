@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 public interface RequisitionTransactionRepository extends JpaRepository<RequisitionTransaction, Long> {
 
@@ -39,10 +40,25 @@ public interface RequisitionTransactionRepository extends JpaRepository<Requisit
     List<RequisitionTransaction> findAllByActionToInAndStatusCodeInAndIsActive(List<Long> empIds, List<String> statusCodes, int i);
 
     @Query("""
-    SELECT r FROM RequisitionTransaction r
-    WHERE r.actionBy = :empId AND r.statusCode IN :statusCodes AND r.actionDate BETWEEN :fromDate AND :toDate ORDER BY actionDate
-    """)
+            SELECT r FROM RequisitionTransaction r
+            WHERE r.actionBy = :empId AND r.statusCode IN :statusCodes AND r.actionDate BETWEEN :fromDate AND :toDate ORDER BY actionDate
+            """)
     List<RequisitionTransaction> findTransactionsByEmployeeAndDateRange(Long empId, LocalDateTime fromDate, LocalDateTime toDate, List<String> statusCodes);
 
 
+    @Query("""
+            SELECT t
+              FROM RequisitionTransaction t
+             WHERE t.isActive = 1
+               AND t.requisitionId IN (:reqIds)
+               AND t.statusCode IN ('CC', 'PO', 'CW')
+               AND t.id = (
+                   SELECT MAX(t2.transactionId)
+                     FROM RequisitionTransaction t2
+                    WHERE t2.requisitionId = t.requisitionId
+                      AND t2.isActive = 1
+                      AND t2.statusCode IN ('CC', 'PO', 'CW')
+               )
+            """)
+    List<RequisitionTransaction> findByReqWithdrawRemark(@Param("reqIds") Set<Long> reqIds);
 }

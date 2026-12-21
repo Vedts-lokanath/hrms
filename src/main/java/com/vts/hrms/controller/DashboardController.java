@@ -98,8 +98,9 @@ public class DashboardController {
     }
 
     @GetMapping(value = "/dh-evaluation-alert")
-    public ResponseEntity<ApiResponse> getDHEvaluationAlert(@RequestParam String roleName, @RequestParam Long empId) {
-        List<Map<String, Object>> data = dashboardService.getDHEvaluationAlert(roleName, empId);
+    public ResponseEntity<ApiResponse> getDHEvaluationAlert(@RequestParam String roleName, @RequestParam Long empId,
+                                                            @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
+        List<Map<String, Object>> data = dashboardService.getDHEvaluationAlert(roleName, empId, startDate, endDate);
 
         return ResponseEntity.ok(
                 new ApiResponse(true, "Evaluation details fetched successfully", data)
